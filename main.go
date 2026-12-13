@@ -12,7 +12,7 @@ import (
 	"github.com/xsaveopt/sas_exporter/internal/sasctlbin"
 )
 
-var version = "0.1.0"
+var version = "dev"
 
 func main() {
 	var (
