@@ -4,10 +4,15 @@ use std::str::FromStr;
 
 use clap::{Args, Parser, Subcommand, ValueEnum};
 
+const VERSION: &str = match option_env!("SASCTL_VERSION") {
+    Some(v) => v,
+    None => env!("CARGO_PKG_VERSION"),
+};
+
 #[derive(Parser)]
 #[command(
     name = "sasctl",
-    version,
+    version = VERSION,
     about = "Manage LSI and Broadcom SAS HBAs and MegaRAID controllers",
     after_help = "Run a command on its own to see what is there, then add an ID from the first column to look closer or act on it.\nReads cover every controller unless you pick one with -c.",
     disable_help_subcommand = true

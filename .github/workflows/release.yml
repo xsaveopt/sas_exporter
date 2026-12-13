@@ -41,7 +41,7 @@ jobs:
         run: make -C sasctl test
 
       - name: Cross-build sasctl linux/amd64+arm64
-        run: make -C sasctl build OUT=../dist
+        run: make -C sasctl build OUT=../dist VERSION="dev-${GITHUB_SHA::7}"
 
       - name: Embed sasctl
         run: cp dist/sasctl_linux_amd64 dist/sasctl_linux_arm64 internal/sasctlbin/
@@ -122,7 +122,7 @@ jobs:
         run: rustup toolchain install
 
       - name: Build sasctl
-        run: make -C sasctl build OUT=../dist
+        run: make -C sasctl build OUT=../dist VERSION="${GITHUB_REF_NAME#v}"
 
       - name: Embed sasctl
         run: cp dist/sasctl_linux_amd64 dist/sasctl_linux_arm64 internal/sasctlbin/
