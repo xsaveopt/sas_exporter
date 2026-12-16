@@ -75,6 +75,11 @@ var (
 		"Drives the running patrol read has finished.", "controller")
 	patrolNextRunDesc = newDesc("patrol", "next_run_seconds",
 		"Seconds until the next scheduled patrol read.", "controller")
+
+	fanSpeedDesc = newDesc("enclosure", "fan_speed_rpm",
+		"Speed of the enclosure fan in RPM.", "controller", "enclosure", "fan", "description")
+	fanStatusDesc = newDesc("enclosure", "fan_status",
+		"Enclosure fan status, always 1.", "controller", "enclosure", "fan", "description", "status")
 )
 
 var controllerDescs = []*prometheus.Desc{
@@ -85,6 +90,7 @@ var controllerDescs = []*prometheus.Desc{
 	batteryChargeDesc, batteryRemainingDesc, batteryFullDesc, batteryDesignDesc, batteryCyclesDesc,
 	batteryVoltageDesc, batteryCurrentDesc, batteryTempDesc, batteryHealthDesc,
 	patrolInfoDesc, patrolIterationsDesc, patrolDrivesDoneDesc, patrolNextRunDesc,
+	fanSpeedDesc, fanStatusDesc,
 }
 
 func gauge(ch chan<- prometheus.Metric, desc *prometheus.Desc, value float64, labels ...string) {
@@ -395,6 +401,46 @@ func collectPatrol(ch chan<- prometheus.Metric, path, ctrl string) {
 		gauge(ch, patrolDrivesDoneDesc, e.Status.DrivesDone, ctrl)
 		if e.NextRunInSeconds != nil {
 			gauge(ch, patrolNextRunDesc, *e.NextRunInSeconds, ctrl)
+		}
+	}
+}
+
+type fanEntry struct {
+	Error      *string `json:"error"`
+	Enclosures []struct {
+		Enclosure int     `json:"enclosure"`
+		Error     *string `json:"error"`
+		Fans      []struct {
+			Index       int      `json:"index"`
+			Description *string  `json:"description"`
+			Status      string   `json:"status"`
+			RPM         *float64 `json:"rpm"`
+		} `json:"fans"`
+	} `json:"enclosures"`
+}
+
+func collectFans(ch chan<- prometheus.Metric, path, ctrl string) {
+	var entries []fanEntry
+	if err := runJSON(path, &entries, "fan", "-c", ctrl); err != nil {
+		log.Printf("sas_exporter: %v", err)
+		return
+	}
+	for _, e := range entries {
+		if entryFailed("fan -c "+ctrl, e.Error) {
+			continue
+		}
+		for _, enc := range e.Enclosures {
+			id := strconv.Itoa(enc.Enclosure)
+			if entryFailed("fan -c "+ctrl+": enclosure "+id, enc.Error) {
+				continue
+			}
+			for _, f := range enc.Fans {
+				fan, desc := strconv.Itoa(f.Index), deref(f.Description)
+				gauge(ch, fanStatusDesc, 1, ctrl, id, fan, desc, f.Status)
+				if f.RPM != nil {
+					gauge(ch, fanSpeedDesc, *f.RPM, ctrl, id, fan, desc)
+				}
+			}
 		}
 	}
 }

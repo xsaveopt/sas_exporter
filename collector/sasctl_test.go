@@ -310,7 +310,7 @@ func TestStateCode(t *testing.T) {
 
 func optionalCommand(args []string) bool {
 	key := strings.Join(args[1:], " ")
-	for _, prefix := range []string{"volume ", "phy ", "battery ", "patrol ", "controller -c "} {
+	for _, prefix := range []string{"volume ", "phy ", "battery ", "patrol ", "fan ", "controller -c "} {
 		if strings.HasPrefix(key, prefix) {
 			return true
 		}
@@ -850,4 +850,28 @@ func descName(d *prometheus.Desc) string {
 	s := d.String()
 	start := strings.Index(s, `fqName: "`) + len(`fqName: "`)
 	return s[start : start+strings.Index(s[start:], `"`)]
+}
+
+func TestSasctlCollectorFans(t *testing.T) {
+	resetToolStatus()
+	t.Cleanup(resetToolStatus)
+	responses := extendedResponses()
+	responses["--json fan -c 1"] = "sasctl_1_fan.json"
+	stubRunner(t, sasctlRunner(t, responses))
+
+	c := newTestCollector(t, fixedPath(fakeSasctl, nil))
+	want := `
+# HELP sas_enclosure_fan_speed_rpm Speed of the enclosure fan in RPM.
+# TYPE sas_enclosure_fan_speed_rpm gauge
+sas_enclosure_fan_speed_rpm{controller="1",description="Fan 1",enclosure="252",fan="0"} 5420
+sas_enclosure_fan_speed_rpm{controller="1",description="Fan 2",enclosure="252",fan="1"} 0
+# HELP sas_enclosure_fan_status Enclosure fan status, always 1.
+# TYPE sas_enclosure_fan_status gauge
+sas_enclosure_fan_status{controller="1",description="Fan 1",enclosure="252",fan="0",status="ok"} 1
+sas_enclosure_fan_status{controller="1",description="Fan 2",enclosure="252",fan="1",status="critical"} 1
+sas_enclosure_fan_status{controller="1",description="",enclosure="252",fan="2",status="not installed"} 1
+`
+	if err := testutil.CollectAndCompare(c, strings.NewReader(want), "sas_enclosure_fan_speed_rpm", "sas_enclosure_fan_status"); err != nil {
+		t.Fatal(err)
+	}
 }

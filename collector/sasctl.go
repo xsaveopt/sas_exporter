@@ -116,6 +116,7 @@ func (c *SasctlCollector) Collect(ch chan<- prometheus.Metric) {
 			id, deref(ctrl.Model), deref(ctrl.FirmwareVersion), deref(ctrl.BIOSVersion), deref(ctrl.PCIAddress),
 		)
 		collectControllerDetail(ch, path, id)
+		collectFans(ch, path, id)
 		collectVolumes(ch, path, id, family)
 		if family == familyMega {
 			collectBattery(ch, path, id)
