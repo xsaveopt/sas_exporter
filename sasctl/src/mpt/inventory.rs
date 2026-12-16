@@ -20,6 +20,7 @@ use super::pages::{
 use super::raid::{self, Progress};
 use super::scsi::{self, Path};
 use super::transport::Transport;
+use crate::ses::{EnclosureFans, FanList};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct DriveAddress {
@@ -598,6 +599,19 @@ pub fn enclosure_list(t: &dyn Transport) -> Result<EnclosureList> {
         })
         .collect();
     Ok(EnclosureList { enclosures })
+}
+
+pub fn fans(t: &dyn Transport) -> Result<FanList> {
+    let enclosures = raw_enclosures(t)?
+        .into_iter()
+        .filter(|e| e.sep_dev_handle != 0)
+        .map(|e| {
+            EnclosureFans::read(e.enclosure_handle, &|cdb: &[u8], len: usize| {
+                scsi::scsi_read(t, e.sep_dev_handle, Path::Direct, cdb, len)
+            })
+        })
+        .collect();
+    Ok(FanList { enclosures })
 }
 
 #[derive(Clone, Debug, Serialize)]

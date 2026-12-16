@@ -12,6 +12,7 @@ use crate::mega::ld::{self, LdInfo};
 use crate::mega::pd::{self, DriveAddress, NO_ENCLOSURE, PdAddress, PdInfo, Progress};
 use crate::mega::scsi::{self, InformationalExceptions, TemperatureLog};
 use crate::mega::transport::Transport;
+use crate::ses::{EnclosureFans, FanList};
 use crate::sysfs::read_trimmed;
 
 pub const BLOCK: u64 = 512;
@@ -456,6 +457,19 @@ pub fn enclosures(list: &[PdAddress]) -> EnclosureList {
         e.slots.sort_unstable();
     }
     EnclosureList { enclosures }
+}
+
+pub fn fans(t: &dyn Transport, list: &[PdAddress]) -> FanList {
+    let enclosures = list
+        .iter()
+        .filter(|a| a.is_enclosure())
+        .map(|e| {
+            EnclosureFans::read(e.device_id, &|cdb: &[u8], len: usize| {
+                scsi::pthru_read(t, e.device_id, cdb, len)
+            })
+        })
+        .collect();
+    FanList { enclosures }
 }
 
 #[derive(Serialize, Clone, Debug)]

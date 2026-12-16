@@ -20,6 +20,7 @@ use super::pages::{
 };
 use super::scsi::{self, InformationalExceptions};
 use super::transport::Transport;
+use crate::ses::{EnclosureFans, FanList};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 pub struct DriveAddress {
@@ -682,6 +683,21 @@ pub fn enclosure_list(t: &dyn Transport) -> Result<EnclosureList> {
         })
         .collect();
     Ok(EnclosureList { enclosures })
+}
+
+pub fn fans(t: &dyn Transport) -> Result<FanList> {
+    let topo = Topology::scan(t)?;
+    let enclosures = topo
+        .enclosures
+        .iter()
+        .filter_map(|e| e.sep().map(|h| (e.enclosure_handle, h)))
+        .map(|(id, h)| {
+            EnclosureFans::read(id, &|cdb: &[u8], len: usize| {
+                scsi::scsi_read(t, h, cdb, len)
+            })
+        })
+        .collect();
+    Ok(FanList { enclosures })
 }
 
 #[derive(Clone, Debug, Serialize)]

@@ -120,6 +120,7 @@ pub fn supports(command: &Command) -> bool {
         },
         Command::Config { action } => matches!(action, Some(ConfigAction::Clear { .. })),
         Command::Enclosure
+        | Command::Fan
         | Command::Phy { .. }
         | Command::Temperature
         | Command::Boot { .. }
@@ -281,6 +282,7 @@ pub fn execute(
             boxed(ircfg::delete_all(t, *zero_lba0)?)
         }
         Command::Enclosure => boxed(inventory::enclosure_list(t)?),
+        Command::Fan => boxed(inventory::fans(t)?),
         Command::Phy { id, action } => match action {
             None => boxed(inventory::phy_list(t)?),
             Some(PhyAction::Errors) => boxed(inventory::phy_errors(t)?),

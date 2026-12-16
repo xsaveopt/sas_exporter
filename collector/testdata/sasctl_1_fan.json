@@ -1,0 +1,49 @@
+[
+  {
+    "controller": 1,
+    "driver": "megaraid_sas",
+    "enclosures": [
+      {
+        "enclosure": 252,
+        "fans": [
+          {
+            "index": 0,
+            "subenclosure": 0,
+            "description": "Fan 1",
+            "status": "ok",
+            "failed": false,
+            "off": false,
+            "rpm": 5420,
+            "speed": "third lowest"
+          },
+          {
+            "index": 1,
+            "subenclosure": 0,
+            "description": "Fan 2",
+            "status": "critical",
+            "failed": true,
+            "off": false,
+            "rpm": 0,
+            "speed": "stopped"
+          },
+          {
+            "index": 2,
+            "subenclosure": 0,
+            "description": null,
+            "status": "not installed",
+            "failed": false,
+            "off": false,
+            "rpm": null,
+            "speed": "stopped"
+          }
+        ],
+        "error": null
+      },
+      {
+        "enclosure": 253,
+        "fans": [],
+        "error": "SCSI command 0x1c to device 253 failed, sense key 0x5 asc 0x20 ascq 0x00"
+      }
+    ]
+  }
+]

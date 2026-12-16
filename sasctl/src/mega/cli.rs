@@ -137,6 +137,7 @@ pub fn supports(command: &Command) -> bool {
             Some(FirmwareAction::Save { .. }) => false,
         },
         Command::Enclosure
+        | Command::Fan
         | Command::Temperature
         | Command::Battery { .. }
         | Command::Patrol { .. }
@@ -327,6 +328,7 @@ pub fn execute(
             }
         },
         Command::Enclosure => boxed(report::enclosures(&pd::get_list(t)?)),
+        Command::Fan => boxed(report::fans(t, &pd::get_list(t)?)),
         Command::Firmware { action } => match action {
             None => boxed(FirmwareInfo::from_info(&ctrl::get_info(t)?)),
             Some(FirmwareAction::Flash { file, .. }) => {
@@ -1136,6 +1138,7 @@ mod tests {
             &["event"],
             &["event", "info"],
             &["enclosure"],
+            &["fan"],
             &["firmware"],
         ];
         for argv in reads {
@@ -1163,6 +1166,38 @@ mod tests {
             );
             assert_eq!(mock.resets(), 0, "{argv:?}");
         }
+    }
+
+    #[test]
+    fn fan_json_reads_ses_from_each_enclosure_and_matches_the_go_fixture() {
+        use crate::ses::tests::enclosure_pages;
+        use crate::tests::{assert_matches_fixture, enveloped, go_fixture};
+        let (config, status, descriptors) = enclosure_pages();
+        let mock = Mock::new()
+            .reply(
+                op::PD_GET_LIST,
+                pd_list_bytes(&[(8, 252, 0, 0), (252, 0xffff, 0, pd::SCSI_TYPE_ENCLOSURE)]),
+            )
+            .scsi(252, &[0x1c, 0x01, 0x01], config)
+            .scsi(252, &[0x1c, 0x01, 0x02], status)
+            .scsi(252, &[0x1c, 0x01, 0x07], descriptors);
+        let real = enveloped(
+            1,
+            DRIVER,
+            execute(&parse(&["fan"]), &one(), &mock, &ctx(false)),
+        );
+        assert_matches_fixture(&real, &go_fixture("sasctl_1_fan.json"), "sasctl_1_fan.json");
+        let enclosure = &real[0]["enclosures"][0];
+        assert_eq!(enclosure["enclosure"], 252);
+        assert!(enclosure["error"].is_null(), "{real}");
+        assert_eq!(enclosure["fans"][0]["rpm"], 5420);
+        assert_eq!(enclosure["fans"][0]["description"], "Fan 1");
+        assert_eq!(enclosure["fans"][1]["status"], "critical");
+        assert!(
+            mock.calls()
+                .iter()
+                .all(|c| c.frame[4] != 8 || c.frame[0] != 0x04)
+        );
     }
 
     #[test]

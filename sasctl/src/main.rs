@@ -6,6 +6,7 @@ mod mega;
 mod mpi3;
 mod mpt;
 mod output;
+mod ses;
 mod sysfs;
 
 use std::io::{BufRead, IsTerminal, Write};

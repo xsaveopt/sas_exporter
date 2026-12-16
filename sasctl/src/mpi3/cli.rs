@@ -30,7 +30,7 @@ pub fn supports(command: &Command) -> bool {
         }
         Command::Drive { action, .. } => matches!(action, None | Some(DriveAction::Smart)),
         Command::Volume { action, .. } => action.is_none(),
-        Command::Enclosure | Command::Phy { .. } | Command::Temperature => true,
+        Command::Enclosure | Command::Fan | Command::Phy { .. } | Command::Temperature => true,
         Command::Event { filter, action } => {
             action.is_none()
                 && filter.since.is_none()
@@ -81,6 +81,7 @@ pub fn execute(
             Some(v) => boxed(inventory::volume(t, &os, v.id)?),
         },
         Command::Enclosure => boxed(inventory::enclosure_list(t)?),
+        Command::Fan => boxed(inventory::fans(t)?),
         Command::Phy { id, action } => match action {
             None => boxed(inventory::phy_list(t)?),
             Some(PhyAction::Errors) => boxed(inventory::phy_errors(t)?),

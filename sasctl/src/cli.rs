@@ -81,6 +81,8 @@ pub enum Command {
     },
     #[command(visible_alias = "enclosures", about = "List enclosures")]
     Enclosure,
+    #[command(visible_alias = "fans", about = "Enclosure fan status and speeds")]
+    Fan,
     #[command(visible_alias = "phys", about = "List controller phys and link rates")]
     Phy {
         #[arg(
@@ -626,7 +628,7 @@ impl Command {
                 action: None | Some(VolumeAction::Progress) | Some(VolumeAction::Settings),
                 ..
             } => Scope::Find,
-            C::Enclosure | C::Temperature => Scope::All,
+            C::Enclosure | C::Fan | C::Temperature => Scope::All,
             C::Phy {
                 action: None | Some(PhyAction::Errors),
                 ..
@@ -836,6 +838,7 @@ mod tests {
         );
         assert_eq!(parse(&["drive", "2:1", "locate"]).scope(), Scope::One);
         assert_eq!(parse(&["temperature"]).scope(), Scope::All);
+        assert_eq!(parse(&["fans"]).scope(), Scope::All);
         assert_eq!(parse(&["patrol", "start"]).scope(), Scope::One);
         assert_eq!(parse(&["controller"]).scope(), Scope::Find);
     }
